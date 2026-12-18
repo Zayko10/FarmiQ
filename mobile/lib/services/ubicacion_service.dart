@@ -48,17 +48,12 @@ class UbicacionService {
       }
 
       final pos = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.high,
-          timeLimit: Duration(seconds: 15),
-        ),
+        locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 15)),
       );
       ultima = PosicionCliente(pos.latitude, pos.longitude);
       return ResultadoUbicacion(posicion: ultima);
     } catch (_) {
-      return const ResultadoUbicacion(
-        error: 'No pudimos obtener tu ubicación. Inténtalo de nuevo.',
-      );
+      return const ResultadoUbicacion(error: 'No pudimos obtener tu ubicación. Inténtalo de nuevo.');
     }
   }
 

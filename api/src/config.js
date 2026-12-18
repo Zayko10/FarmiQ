@@ -12,4 +12,8 @@ module.exports = {
   reservaMinutos: () => numero(process.env.RESERVA_MINUTOS, 15),
   reservaMaxActivas: () => numero(process.env.RESERVA_MAX_ACTIVAS, 3),
   reservaMaxCantidad: () => numero(process.env.RESERVA_MAX_CANTIDAD, 5),
+  // HU06: productos distintos que caben en un carrito
+  carritoMaxItems: () => numero(process.env.CARRITO_MAX_ITEMS, 10),
+  // HU18: minutos antes del vencimiento en que se avisa al cliente (3 = a los 12 min de una reserva de 15)
+  avisoExpiracionMinutos: () => numero(process.env.AVISO_EXPIRACION_MINUTOS, 3),
 };

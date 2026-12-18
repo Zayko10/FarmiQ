@@ -4,12 +4,7 @@ import '../widgets/estado_vacio.dart';
 
 /// Pantalla provisional de las secciones que se construyen en los siguientes pasos.
 class ProximamenteScreen extends StatelessWidget {
-  const ProximamenteScreen({
-    super.key,
-    required this.titulo,
-    required this.icono,
-    required this.mensaje,
-  });
+  const ProximamenteScreen({super.key, required this.titulo, required this.icono, required this.mensaje});
 
   final String titulo;
   final IconData icono;

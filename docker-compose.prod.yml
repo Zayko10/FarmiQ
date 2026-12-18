@@ -1,0 +1,65 @@
+# FarmiQ en producción (por ejemplo, una instancia EC2 de AWS).
+# Uso:  docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
+#
+# - db:   PostgreSQL 16 (no se expone a internet)
+# - api:  API Node.js (aplica las migraciones al iniciar)
+# - web:  Caddy sirve la app web (Flutter) y envía /api a la API.
+#         Con un dominio en SITIO obtiene el certificado HTTPS automáticamente.
+services:
+  db:
+    image: postgres:16-alpine
+    restart: always
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - farmiq_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  api:
+    build:
+      context: ./api
+      dockerfile: Dockerfile.prod
+    restart: always
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      PORT: 3000
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-7d}
+      RESERVA_MINUTOS: ${RESERVA_MINUTOS:-15}
+      AVISO_EXPIRACION_MINUTOS: ${AVISO_EXPIRACION_MINUTOS:-3}
+      TZ: America/Lima
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3000/api/v1/health/db || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  web:
+    image: caddy:2-alpine
+    restart: always
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      SITIO: ${SITIO:-:80}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./deploy/web:/srv:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - api
+
+volumes:
+  farmiq_data:
+  caddy_data:
+  caddy_config:

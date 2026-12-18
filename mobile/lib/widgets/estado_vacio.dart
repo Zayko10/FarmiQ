@@ -4,13 +4,7 @@ import '../theme/app_theme.dart';
 
 /// Pantalla de mensaje: sin resultados, sin conexión, estado inicial...
 class EstadoVacio extends StatelessWidget {
-  const EstadoVacio({
-    super.key,
-    required this.icono,
-    required this.titulo,
-    this.mensaje,
-    this.accion,
-  });
+  const EstadoVacio({super.key, required this.icono, required this.titulo, this.mensaje, this.accion});
 
   final IconData icono;
   final String titulo;
@@ -43,10 +37,7 @@ class EstadoVacio extends StatelessWidget {
                 style: textos.bodyMedium?.copyWith(color: AppColors.textoSuave),
               ),
             ],
-            if (accion != null) ...[
-              const SizedBox(height: 20),
-              accion!,
-            ],
+            if (accion != null) ...[const SizedBox(height: 20), accion!],
           ],
         ),
       ),

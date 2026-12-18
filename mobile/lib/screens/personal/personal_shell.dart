@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 
+import '../../services/sesion.dart';
+import '../../widgets/adaptativo.dart';
 import 'panel_cuenta_screen.dart';
 import 'panel_inventario_screen.dart';
 import 'panel_reservas_screen.dart';
 import 'panel_resumen_screen.dart';
 
-/// Estructura de la interfaz del personal de botica (distinta a la del cliente):
-/// Resumen, Inventario, Reservas y Cuenta.
+/// Estructura de la interfaz del personal de botica (HU20): Resumen, Inventario, Reservas y Cuenta.
+/// En escritorio funciona como panel web con barra lateral; en el teléfono, con barra inferior.
 class PersonalShell extends StatefulWidget {
   const PersonalShell({super.key});
 
@@ -38,44 +40,23 @@ class _PersonalShellState extends State<PersonalShell> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: IndexedStack(
+    return ShellAdaptativo(
+      indice: _indice,
+      onCambiar: _alCambiarPestana,
+      subtitulo: Sesion.instancia.usuario?.boticaNombre ?? 'Panel de la botica',
+      destinos: const [
+        Destino(icono: Icons.dashboard_outlined, iconoActivo: Icons.dashboard, etiqueta: 'Resumen'),
+        Destino(icono: Icons.inventory_2_outlined, iconoActivo: Icons.inventory_2, etiqueta: 'Inventario'),
+        Destino(icono: Icons.qr_code_scanner, iconoActivo: Icons.qr_code_scanner, etiqueta: 'Reservas'),
+        Destino(icono: Icons.person_outline, iconoActivo: Icons.person, etiqueta: 'Cuenta'),
+      ],
+      cuerpo: IndexedStack(
         index: _indice,
         children: [
-          PanelResumenScreen(
-            key: _resumenKey,
-            onIrInventario: _irAInventario,
-            onIrReservas: _irAReservas,
-          ),
+          PanelResumenScreen(key: _resumenKey, onIrInventario: _irAInventario, onIrReservas: _irAReservas),
           PanelInventarioScreen(key: _inventarioKey),
           PanelReservasScreen(key: _reservasKey),
           const PanelCuentaScreen(),
-        ],
-      ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _indice,
-        onDestinationSelected: _alCambiarPestana,
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.dashboard_outlined),
-            selectedIcon: Icon(Icons.dashboard),
-            label: 'Resumen',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.inventory_2_outlined),
-            selectedIcon: Icon(Icons.inventory_2),
-            label: 'Inventario',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.receipt_long_outlined),
-            selectedIcon: Icon(Icons.receipt_long),
-            label: 'Reservas',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.person_outline),
-            selectedIcon: Icon(Icons.person),
-            label: 'Cuenta',
-          ),
         ],
       ),
     );

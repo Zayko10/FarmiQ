@@ -8,9 +8,11 @@ import '../../services/panel_service.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/formato.dart';
 import '../../widgets/comunes.dart';
+import '../../widgets/adaptativo.dart';
 import '../../widgets/estado_vacio.dart';
+import 'escanear_qr_screen.dart';
 
-const _ambar = Color(0xFFB7791F);
+const _ambar = AppColors.naranja;
 
 /// Reservas de los clientes de la botica: por pagar (con su cuenta regresiva), por entregar y entregadas.
 class PanelReservasScreen extends StatefulWidget {
@@ -21,11 +23,7 @@ class PanelReservasScreen extends StatefulWidget {
 }
 
 class PanelReservasScreenState extends State<PanelReservasScreen> {
-  static const _estados = {
-    'pagada': 'Por entregar',
-    'pendiente_pago': 'Por pagar',
-    'entregada': 'Entregadas',
-  };
+  static const _estados = {'pagada': 'Por entregar', 'pendiente_pago': 'Por pagar', 'entregada': 'Entregadas'};
 
   final _servicio = PanelService();
   final _codigo = TextEditingController();
@@ -86,36 +84,121 @@ class PanelReservasScreenState extends State<PanelReservasScreen> {
     }
   }
 
-  Future<void> _entregar(String codigo) async {
-    if (_entregando) return;
+  // HU11: primero se valida el código o QR y se muestra qué se va a entregar; luego se confirma.
+  Future<void> _validar(String codigoOQr) async {
+    final texto = codigoOQr.trim();
+    if (texto.isEmpty || _entregando) return;
     setState(() => _entregando = true);
     try {
-      await _servicio.entregar(codigo);
+      final reservas = await _servicio.validar(texto);
       if (!mounted) return;
-      _codigo.clear();
-      mostrarMensaje(context, 'Entrega registrada');
-      await cargar();
+      setState(() => _entregando = false);
+      final ok = await _confirmar(reservas);
+      if (ok == true) await _entregar(reservas.where((r) => r.estado == 'pagada').map((r) => r.codigo).join(','));
     } on ApiException catch (e) {
       if (!mounted) return;
+      setState(() => _entregando = false);
       mostrarMensaje(context, e.mensaje);
-    } finally {
-      if (mounted) setState(() => _entregando = false);
     }
   }
 
-  Future<void> _confirmarEntrega(ReservaPanel r) async {
-    final ok = await showDialog<bool>(
+  Future<void> _escanear() async {
+    final leido = await Navigator.of(context)
+        .push<String>(MaterialPageRoute<String>(builder: (_) => const EscanearQrScreen()));
+    if (leido != null && mounted) await _validar(leido);
+  }
+
+  Future<void> _entregar(String codigos) async {
+    if (_entregando || codigos.isEmpty) return;
+    setState(() => _entregando = true);
+    try {
+      final entregadas = await _servicio.entregar(codigos);
+      if (!mounted) return;
+      _codigo.clear();
+      mostrarMensaje(
+        context,
+        entregadas.length <= 1 ? 'Entrega registrada' : '${entregadas.length} productos entregados',
+      );
+      setState(() => _entregando = false);
+      await cargar();
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() => _entregando = false);
+      mostrarMensaje(context, e.mensaje);
+    }
+  }
+
+  Future<bool?> _confirmar(List<ReservaPanel> reservas) {
+    final porEntregar = reservas.where((r) => r.estado == 'pagada').toList();
+    final cliente = reservas.isEmpty ? '' : reservas.first.clienteNombre;
+    return showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('¿Registrar la entrega?'),
-        content: Text('${r.cantidad} × ${r.medicamentoNombre} para ${r.clienteNombre}.\nCódigo ${r.codigo}.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('No')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Sí, entregar')),
-        ],
+        title: Text(porEntregar.isEmpty ? 'Nada por entregar' : '¿Registrar la entrega?'),
+        content: SizedBox(
+          width: 420,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (cliente.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Text('Cliente: $cliente', style: const TextStyle(fontWeight: FontWeight.w700)),
+                ),
+              for (final r in reservas)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Row(
+                    children: [
+                      Icon(
+                        r.estado == 'pagada' ? Icons.check_circle_outline : Icons.block,
+                        size: 18,
+                        color: r.estado == 'pagada' ? AppColors.verde : AppColors.textoSuave,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(child: Text('${r.cantidad} × ${r.medicamentoNombre}')),
+                      Text(
+                        r.estado == 'pagada' ? r.codigo : _textoEstado(r.estado),
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+        actions: porEntregar.isEmpty
+            ? [FilledButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Entendido'))]
+            : [
+                TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('No')),
+                FilledButton(
+                  onPressed: () => Navigator.pop(ctx, true),
+                  child: Text(porEntregar.length == 1 ? 'Sí, entregar' : 'Entregar ${porEntregar.length} productos'),
+                ),
+              ],
       ),
     );
-    if (ok == true) await _entregar(r.codigo);
+  }
+
+  static String _textoEstado(String estado) =>
+      const {
+        'entregada': 'Ya entregada',
+        'pendiente_pago': 'Sin pagar',
+        'expirada': 'Vencida',
+        'cancelada': 'Cancelada',
+      }[estado] ??
+      estado;
+
+  Future<void> _confirmarEntrega(ReservaPanel r) => _validar(r.codigo);
+
+  void _validarEscrito() {
+    final c = _codigo.text.trim();
+    if (c.length != 6) {
+      mostrarMensaje(context, 'El código tiene 6 caracteres.');
+      return;
+    }
+    _validar(c);
   }
 
   @override
@@ -142,7 +225,7 @@ class PanelReservasScreenState extends State<PanelReservasScreen> {
         onRefresh: cargar,
         child: ListView.separated(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+          padding: rellenoAdaptativo(context, arriba: 4),
           itemCount: lista.length,
           separatorBuilder: (context, i) => const SizedBox(height: 8),
           itemBuilder: (context, i) => _tarjeta(lista[i]),
@@ -155,55 +238,62 @@ class PanelReservasScreenState extends State<PanelReservasScreen> {
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-            child: Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _codigo,
-                    textCapitalization: TextCapitalization.characters,
-                    maxLength: 6,
-                    decoration: InputDecoration(
-                      hintText: 'Código de retiro del cliente',
-                      counterText: '',
-                      prefixIcon: const Icon(Icons.qr_code_2),
-                      filled: true,
-                      fillColor: Colors.white,
-                      border: bordeRedondeado(),
-                      enabledBorder: bordeRedondeado(),
-                    ),
-                    onSubmitted: (v) => v.trim().length == 6 ? _entregar(v) : null,
+            padding: rellenoAdaptativo(context, arriba: 8, abajo: 4),
+            child: TarjetaBase(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text('Entregar un pedido', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Escanea el QR del cliente o escribe su código de retiro.',
+                    style: TextStyle(color: AppColors.textoSuave, fontSize: 13),
                   ),
-                ),
-                const SizedBox(width: 8),
-                FilledButton(
-                  onPressed: _entregando
-                      ? null
-                      : () {
-                          final c = _codigo.text.trim();
-                          if (c.length != 6) {
-                            mostrarMensaje(context, 'El código tiene 6 caracteres.');
-                            return;
-                          }
-                          _entregar(c);
-                        },
-                  child: const Text('Entregar'),
-                ),
-              ],
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 10,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      FilledButton.icon(
+                        onPressed: _entregando ? null : _escanear,
+                        icon: const Icon(Icons.qr_code_scanner),
+                        label: const Text('Escanear QR'),
+                      ),
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 320),
+                        child: TextField(
+                          controller: _codigo,
+                          textCapitalization: TextCapitalization.characters,
+                          maxLength: 6,
+                          decoration: InputDecoration(
+                            hintText: 'Código (6 caracteres)',
+                            counterText: '',
+                            prefixIcon: const Icon(Icons.keyboard_outlined),
+                            suffixIcon: IconButton(
+                              tooltip: 'Validar código',
+                              icon: const Icon(Icons.arrow_forward),
+                              onPressed: _entregando ? null : _validarEscrito,
+                            ),
+                          ),
+                          onSubmitted: (_) => _validarEscrito(),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
           SizedBox(
             height: 48,
             child: ListView(
               scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+              padding: rellenoAdaptativo(context, arriba: 6, abajo: 6),
               children: [
                 for (final e in _estados.entries) ...[
-                  ChoiceChip(
-                    label: Text(e.value),
-                    selected: _estado == e.key,
-                    onSelected: (_) => aplicarEstado(e.key),
-                  ),
+                  ChoiceChip(label: Text(e.value), selected: _estado == e.key, onSelected: (_) => aplicarEstado(e.key)),
                   const SizedBox(width: 8),
                 ],
               ],
@@ -231,7 +321,7 @@ class PanelReservasScreenState extends State<PanelReservasScreen> {
                   style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
                 ),
               ),
-              Text(soles(r.total), style: const TextStyle(fontWeight: FontWeight.w800)),
+              Text(soles(r.total), style: const TextStyle(fontWeight: FontWeight.w700)),
             ],
           ),
           if (r.descripcionProducto != null)
@@ -267,10 +357,7 @@ class PanelReservasScreenState extends State<PanelReservasScreen> {
               children: [
                 const EtiquetaChip('Pagada', color: AppColors.verde),
                 const SizedBox(width: 8),
-                Text(
-                  r.codigo,
-                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 20, letterSpacing: 3),
-                ),
+                Text(r.codigo, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 20, letterSpacing: 3)),
                 const Spacer(),
                 FilledButton(
                   style: FilledButton.styleFrom(minimumSize: const Size(0, 38)),

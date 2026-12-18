@@ -37,11 +37,7 @@ class _RaizScreenState extends State<RaizScreen> {
             body: Center(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
-                children: [
-                  LogoFarmiq(alto: 40),
-                  SizedBox(height: 24),
-                  CircularProgressIndicator(),
-                ],
+                children: [LogoFarmiq(alto: 40), SizedBox(height: 24), CircularProgressIndicator()],
               ),
             ),
           );

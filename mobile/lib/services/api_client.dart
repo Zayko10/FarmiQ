@@ -81,11 +81,7 @@ class ApiClient {
       if (respuesta.statusCode == 401 && token != null) {
         Sesion.instancia.expirar();
       }
-      throw ApiException(
-        _mensajeDeError(datos),
-        codigo: respuesta.statusCode,
-        datos: datos,
-      );
+      throw ApiException(_mensajeDeError(datos), codigo: respuesta.statusCode, datos: datos);
     }
     return datos;
   }

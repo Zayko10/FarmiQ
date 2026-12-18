@@ -81,6 +81,8 @@ async function buscarMedicamentos(req, res) {
               m.presentacion,
               m.es_generico,
               m.requiere_receta,
+              m.categoria,
+              m.imagen_url,
               MIN(i.precio)::float8                 AS precio_desde,
               COALESCE(bool_or((i.stock - i.stock_reservado) > 0), false) AS disponible,
               ROUND(MIN(${distanciaCol})::numeric, 2)::float8 AS distancia_km

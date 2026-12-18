@@ -11,6 +11,7 @@ import '../widgets/comunes.dart';
 import '../widgets/estado_vacio.dart';
 import '../widgets/reservar_sheet.dart';
 import 'detalle_screen.dart';
+import '../widgets/adaptativo.dart';
 
 /// Una botica: sus datos y todos sus productos con stock y precio; permite reservar desde aquí.
 class BoticaDetalleScreen extends StatefulWidget {
@@ -47,11 +48,7 @@ class _BoticaDetalleScreenState extends State<BoticaDetalleScreen> {
   Future<void> _cargar() async {
     setState(() => _error = null);
     try {
-      final lista = await _servicio.productos(
-        widget.botica.id,
-        q: _busqueda.text,
-        soloStock: _soloStock,
-      );
+      final lista = await _servicio.productos(widget.botica.id, q: _busqueda.text, soloStock: _soloStock);
       if (!mounted) return;
       setState(() => _productos = lista);
     } on ApiException catch (e) {
@@ -91,7 +88,7 @@ class _BoticaDetalleScreenState extends State<BoticaDetalleScreen> {
         onRefresh: _cargar,
         child: ListView.separated(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+          padding: rellenoAdaptativo(context, arriba: 4, anchoMaximo: 900),
           itemCount: productos.length,
           separatorBuilder: (context, i) => const SizedBox(height: 8),
           itemBuilder: (context, i) => _fila(productos[i]),
@@ -104,11 +101,11 @@ class _BoticaDetalleScreenState extends State<BoticaDetalleScreen> {
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+            padding: rellenoAdaptativo(context, arriba: 12, abajo: 8, anchoMaximo: 900),
             child: TarjetaBase(
               child: Row(
                 children: [
-                  const Icon(Icons.place_outlined, color: AppColors.azul),
+                  const Icon(Icons.place_outlined, color: AppColors.primario),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(
@@ -116,7 +113,10 @@ class _BoticaDetalleScreenState extends State<BoticaDetalleScreen> {
                       children: [
                         Text(b.direccion, style: const TextStyle(fontWeight: FontWeight.w600)),
                         if (b.distanciaKm != null)
-                          Text('A ${distanciaTexto(b.distanciaKm)} de ti', style: const TextStyle(color: AppColors.textoSuave)),
+                          Text(
+                            'A ${distanciaTexto(b.distanciaKm)} de ti',
+                            style: const TextStyle(color: AppColors.textoSuave),
+                          ),
                         if (b.telefono != null) Text('Tel. ${b.telefono}'),
                       ],
                     ),
@@ -126,7 +126,7 @@ class _BoticaDetalleScreenState extends State<BoticaDetalleScreen> {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            padding: rellenoAdaptativo(context, arriba: 0, abajo: 0, anchoMaximo: 900),
             child: TextField(
               controller: _busqueda,
               onChanged: _alEscribir,
@@ -142,7 +142,7 @@ class _BoticaDetalleScreenState extends State<BoticaDetalleScreen> {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+            padding: rellenoAdaptativo(context, arriba: 6, abajo: 6, anchoMaximo: 900),
             child: Align(
               alignment: Alignment.centerLeft,
               child: FilterChip(
@@ -165,7 +165,9 @@ class _BoticaDetalleScreenState extends State<BoticaDetalleScreen> {
     final hayStock = p.stock > 0;
     return TarjetaBase(
       onTap: () => Navigator.of(context).push(
-        MaterialPageRoute<void>(builder: (_) => DetalleScreen(medicamentoId: p.id, nombre: p.nombre)),
+        MaterialPageRoute<void>(
+          builder: (_) => DetalleScreen(medicamentoId: p.id, nombre: p.nombre),
+        ),
       ),
       child: Row(
         children: [
@@ -182,10 +184,10 @@ class _BoticaDetalleScreenState extends State<BoticaDetalleScreen> {
                   children: [
                     EtiquetaChip(
                       hayStock ? (p.stock <= 3 ? 'Quedan ${p.stock}' : '${p.stock} disponibles') : 'Sin stock',
-                      color: hayStock ? (p.stock <= 3 ? const Color(0xFFB7791F) : AppColors.verde) : AppColors.alerta,
+                      color: hayStock ? (p.stock <= 3 ? AppColors.naranja : AppColors.verde) : AppColors.alerta,
                     ),
                     if (p.esGenerico) const EtiquetaChip('Genérico', color: AppColors.verde),
-                    if (p.requiereReceta) const EtiquetaChip('Con receta', color: Color(0xFFB7791F)),
+                    if (p.requiereReceta) const EtiquetaChip('Con receta', color: AppColors.naranja),
                   ],
                 ),
               ],
@@ -194,13 +196,18 @@ class _BoticaDetalleScreenState extends State<BoticaDetalleScreen> {
           Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Text(soles(p.precio), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17, color: AppColors.azul)),
+              Text(
+                soles(p.precio),
+                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17, color: AppColors.primario),
+              ),
               const SizedBox(height: 4),
               if (hayStock)
                 SizedBox(
                   height: 34,
                   child: FilledButton(
                     style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.acento,
+                      foregroundColor: Colors.white,
                       minimumSize: const Size(0, 34),
                       padding: const EdgeInsets.symmetric(horizontal: 14),
                     ),

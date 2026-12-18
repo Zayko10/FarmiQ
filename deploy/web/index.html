@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <base href="/">
+
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="FarmiQ: busca medicamentos, compara precios con genéricos, reserva en la botica más cercana y recoge con tu código QR.">
+  <meta name="theme-color" content="#176B5D">
+
+  <!-- iOS -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="FarmiQ">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+
+  <link rel="icon" type="image/png" href="favicon.png"/>
+  <title>FarmiQ · Tus medicamentos, más cerca</title>
+  <link rel="manifest" href="manifest.json">
+
+  <style>
+    html, body { margin: 0; height: 100%; background: #F4F4F4; }
+    #carga {
+      position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 18px; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #5C6B6A;
+      transition: opacity .3s ease;
+    }
+    #carga img { width: 72px; height: 72px; border-radius: 18px; box-shadow: 0 8px 24px rgba(23,107,93,.25); }
+    #carga .barra { width: 140px; height: 4px; border-radius: 4px; background: #E4F1EE; overflow: hidden; }
+    #carga .barra::after {
+      content: ""; display: block; width: 40%; height: 100%; background: #176B5D; border-radius: 4px;
+      animation: avance 1.1s ease-in-out infinite;
+    }
+    @keyframes avance { 0% { transform: translateX(-100%); } 100% { transform: translateX(250%); } }
+  </style>
+</head>
+<body>
+  <div id="carga" aria-label="Cargando FarmiQ">
+    <img src="icons/Icon-192.png" alt="FarmiQ">
+    <div class="barra"></div>
+  </div>
+  <script>
+    window.addEventListener('flutter-first-frame', function () {
+      var c = document.getElementById('carga');
+      if (c) { c.style.opacity = '0'; setTimeout(function () { c.remove(); }, 300); }
+    });
+  </script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>

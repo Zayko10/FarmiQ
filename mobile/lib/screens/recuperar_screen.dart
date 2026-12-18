@@ -155,10 +155,7 @@ class _RecuperarScreenState extends State<RecuperarScreen> {
                       ),
                     ),
                   ],
-                  if (_error != null) ...[
-                    const SizedBox(height: 12),
-                    Aviso(_error!),
-                  ],
+                  if (_error != null) ...[const SizedBox(height: 12), Aviso(_error!)],
                   const SizedBox(height: 18),
                   FilledButton(
                     onPressed: _cargando ? null : (_paso2 ? _restablecer : _pedirCodigo),

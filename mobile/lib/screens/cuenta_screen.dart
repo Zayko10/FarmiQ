@@ -7,6 +7,7 @@ import '../widgets/estado_vacio.dart';
 import 'favoritos_screen.dart';
 import 'perfil_screen.dart';
 import 'registro_screen.dart';
+import '../widgets/adaptativo.dart';
 
 /// Mi cuenta: perfil, favoritos y cierre de sesión. El invitado ve cómo iniciar sesión.
 class CuentaScreen extends StatelessWidget {
@@ -29,15 +30,11 @@ class CuentaScreen extends StatelessWidget {
               accion: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  FilledButton(
-                    onPressed: () => irAIniciarSesion(context),
-                    child: const Text('Iniciar sesión'),
-                  ),
+                  FilledButton(onPressed: () => irAIniciarSesion(context), child: const Text('Iniciar sesión')),
                   const SizedBox(height: 8),
                   OutlinedButton(
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(builder: (_) => const RegistroScreen()),
-                    ),
+                    onPressed: () =>
+                        Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const RegistroScreen())),
                     child: const Text('Crear una cuenta'),
                   ),
                 ],
@@ -49,16 +46,16 @@ class CuentaScreen extends StatelessWidget {
         return Scaffold(
           appBar: AppBar(title: const Text('Mi cuenta')),
           body: ListView(
-            padding: const EdgeInsets.all(16),
+            padding: rellenoAdaptativo(context, anchoMaximo: 760),
             children: [
               Row(
                 children: [
                   CircleAvatar(
                     radius: 30,
-                    backgroundColor: AppColors.azul.withValues(alpha: 0.12),
+                    backgroundColor: AppColors.primario.withValues(alpha: 0.12),
                     child: Text(
                       usuario.nombre.isEmpty ? '?' : usuario.nombre.characters.first.toUpperCase(),
-                      style: const TextStyle(fontSize: 26, color: AppColors.azul, fontWeight: FontWeight.w700),
+                      style: const TextStyle(fontSize: 26, color: AppColors.primario, fontWeight: FontWeight.w700),
                     ),
                   ),
                   const SizedBox(width: 14),
@@ -91,18 +88,16 @@ class CuentaScreen extends StatelessWidget {
                       title: const Text('Editar perfil'),
                       subtitle: const Text('Nombre, celular y dirección'),
                       trailing: const Icon(Icons.chevron_right),
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(builder: (_) => const PerfilScreen()),
-                      ),
+                      onTap: () =>
+                          Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const PerfilScreen())),
                     ),
                     const Divider(height: 1),
                     ListTile(
                       leading: const Icon(Icons.favorite_border),
                       title: const Text('Mis favoritos'),
                       trailing: const Icon(Icons.chevron_right),
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(builder: (_) => const FavoritosScreen()),
-                      ),
+                      onTap: () =>
+                          Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const FavoritosScreen())),
                     ),
                   ],
                 ),

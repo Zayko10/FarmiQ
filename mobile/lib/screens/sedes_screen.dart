@@ -11,6 +11,7 @@ import '../utils/formato.dart';
 import '../widgets/comunes.dart';
 import '../widgets/estado_vacio.dart';
 import 'botica_detalle_screen.dart';
+import '../widgets/adaptativo.dart';
 
 /// Sedes: boticas cercanas según la ubicación del cliente, con mapa, radio de búsqueda y acceso a su stock.
 class SedesScreen extends StatefulWidget {
@@ -114,12 +115,12 @@ class _SedesScreenState extends State<SedesScreen> {
       onRefresh: _cargar,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(16),
+        padding: rellenoAdaptativo(context),
         children: [
           if (_posicion == null) ...[
             Aviso(
               _avisoUbicacion ?? 'Activa tu ubicación para ordenar las boticas por cercanía.',
-              color: AppColors.azul,
+              color: AppColors.primario,
               icono: Icons.location_off_outlined,
             ),
             const SizedBox(height: 8),
@@ -165,10 +166,7 @@ class _SedesScreenState extends State<SedesScreen> {
                 mensaje: resultado.sugerencia,
               ),
             ),
-          for (final b in boticas) ...[
-            _tarjeta(b),
-            const SizedBox(height: 10),
-          ],
+          for (final b in boticas) ...[_tarjeta(b), const SizedBox(height: 10)],
         ],
       ),
     );
@@ -183,12 +181,12 @@ class _SedesScreenState extends State<SedesScreen> {
     final zoom = _radio == null
         ? 13.0
         : _radio! <= 1
-            ? 15.0
-            : _radio! <= 3
-                ? 14.0
-                : _radio! <= 5
-                    ? 13.0
-                    : 12.0;
+        ? 15.0
+        : _radio! <= 3
+        ? 14.0
+        : _radio! <= 5
+        ? 13.0
+        : 12.0;
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(16),
@@ -212,7 +210,7 @@ class _SedesScreenState extends State<SedesScreen> {
                     alignment: Alignment.topCenter,
                     child: GestureDetector(
                       onTap: () => _abrir(b),
-                      child: const Icon(Icons.location_on, color: AppColors.azul, size: 40),
+                      child: const Icon(Icons.location_on, color: AppColors.primario, size: 40),
                     ),
                   ),
                 if (_posicion != null)
@@ -224,9 +222,7 @@ class _SedesScreenState extends State<SedesScreen> {
                   ),
               ],
             ),
-            const RichAttributionWidget(
-              attributions: [TextSourceAttribution('© OpenStreetMap')],
-            ),
+            const RichAttributionWidget(attributions: [TextSourceAttribution('© OpenStreetMap')]),
           ],
         ),
       ),
@@ -241,10 +237,10 @@ class _SedesScreenState extends State<SedesScreen> {
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: AppColors.azul.withValues(alpha: 0.10),
+              color: AppColors.primario.withValues(alpha: 0.10),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: const Icon(Icons.storefront_outlined, color: AppColors.azul),
+            child: const Icon(Icons.storefront_outlined, color: AppColors.primario),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -267,7 +263,7 @@ class _SedesScreenState extends State<SedesScreen> {
               children: [
                 Text(
                   distanciaTexto(b.distanciaKm),
-                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: AppColors.azul),
+                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16, color: AppColors.primario),
                 ),
                 const Text('de ti', style: TextStyle(fontSize: 11, color: AppColors.textoSuave)),
               ],

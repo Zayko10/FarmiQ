@@ -8,6 +8,7 @@ import '../widgets/comunes.dart';
 import '../widgets/estado_vacio.dart';
 import '../widgets/medicamento_card.dart';
 import 'detalle_screen.dart';
+import '../widgets/adaptativo.dart';
 
 /// HU17: mis medicamentos favoritos. Desliza una tarjeta para quitarla.
 class FavoritosScreen extends StatefulWidget {
@@ -72,7 +73,7 @@ class _FavoritosScreenState extends State<FavoritosScreen> {
       );
     } else {
       cuerpo = ListView.separated(
-        padding: const EdgeInsets.all(16),
+        padding: rellenoAdaptativo(context, anchoMaximo: 820),
         itemCount: lista.length,
         separatorBuilder: (context, i) => const SizedBox(height: 10),
         itemBuilder: (context, i) {
@@ -84,17 +85,16 @@ class _FavoritosScreenState extends State<FavoritosScreen> {
             background: Container(
               alignment: Alignment.centerRight,
               padding: const EdgeInsets.only(right: 20),
-              decoration: BoxDecoration(
-                color: AppColors.alerta,
-                borderRadius: BorderRadius.circular(16),
-              ),
+              decoration: BoxDecoration(color: AppColors.alerta, borderRadius: BorderRadius.circular(16)),
               child: const Icon(Icons.delete_outline, color: Colors.white),
             ),
             child: MedicamentoCard(
               medicamento: m,
               onTap: () async {
                 await Navigator.of(context).push(
-                  MaterialPageRoute<void>(builder: (_) => DetalleScreen(medicamentoId: m.id, nombre: m.nombre)),
+                  MaterialPageRoute<void>(
+                    builder: (_) => DetalleScreen(medicamentoId: m.id, nombre: m.nombre),
+                  ),
                 );
                 if (mounted) _cargar();
               },

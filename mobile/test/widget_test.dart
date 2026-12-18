@@ -24,9 +24,10 @@ Future<void> _abrirComoInvitado(WidgetTester tester) async {
   SharedPreferences.setMockInitialValues({});
   await Sesion.instancia.cerrar();
   await tester.pumpWidget(FarmiQApp(tema: ThemeData(useMaterial3: true)));
-  await tester.pumpAndSettle();
+  await _asentar(tester);
+  await tester.ensureVisible(find.text('Continuar como invitado'));
   await tester.tap(find.text('Continuar como invitado'));
-  await tester.pumpAndSettle();
+  await _asentar(tester);
 }
 
 void main() {
@@ -34,7 +35,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     await Sesion.instancia.cerrar();
     await tester.pumpWidget(FarmiQApp(tema: ThemeData(useMaterial3: true)));
-    await tester.pumpAndSettle();
+    await _asentar(tester);
 
     expect(find.text('Bienvenido'), findsOneWidget);
     expect(find.text('Iniciar sesión'), findsOneWidget);
@@ -46,10 +47,11 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     await Sesion.instancia.cerrar();
     await tester.pumpWidget(FarmiQApp(tema: ThemeData(useMaterial3: true)));
-    await tester.pumpAndSettle();
+    await _asentar(tester);
 
+    await tester.ensureVisible(find.textContaining('Acceso para personal'));
     await tester.tap(find.textContaining('Acceso para personal'));
-    await tester.pumpAndSettle();
+    await _asentar(tester);
 
     expect(find.text('Acceso para personal de botica'), findsOneWidget);
   });
@@ -58,22 +60,24 @@ void main() {
     await _abrirComoInvitado(tester);
 
     for (final etiqueta in ['Inicio', 'Buscar', 'Sedes', 'Reservas', 'Mi cuenta']) {
-      expect(find.text(etiqueta), findsOneWidget);
+      expect(find.descendant(of: find.byType(NavigationBar), matching: find.text(etiqueta)), findsOneWidget);
     }
   });
 
   testWidgets('la pestaña Buscar invita a buscar por nombre o principio activo', (tester) async {
     await _abrirComoInvitado(tester);
 
-    await tester.tap(find.text('Buscar'));
-    await tester.pumpAndSettle();
+    await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('Buscar')));
+    await _asentar(tester);
 
     expect(find.text('Busca por nombre o principio activo'), findsOneWidget);
   });
 
   testWidgets('la tarjeta muestra nombre, estado y precio', (tester) async {
     await tester.pumpWidget(
-      MaterialApp(home: Scaffold(body: MedicamentoCard(medicamento: _ejemplo()))),
+      MaterialApp(
+        home: Scaffold(body: MedicamentoCard(medicamento: _ejemplo())),
+      ),
     );
 
     expect(find.text('Panadol Forte'), findsOneWidget);
@@ -86,13 +90,19 @@ void main() {
   testWidgets('la tarjeta marca los genéricos sin stock', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
-        home: Scaffold(
-          body: MedicamentoCard(medicamento: _ejemplo(generico: true, disponible: false)),
-        ),
+        home: Scaffold(body: MedicamentoCard(medicamento: _ejemplo(generico: true, disponible: false))),
       ),
     );
 
     expect(find.text('Genérico'), findsOneWidget);
     expect(find.text('Sin stock'), findsOneWidget);
   });
+}
+
+/// Avanza la animación unos instantes. No se usa pumpAndSettle porque la pestaña Sedes,
+/// oculta, mantiene un indicador de carga animado mientras espera la ubicación.
+Future<void> _asentar(WidgetTester tester) async {
+  for (var i = 0; i < 10; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
 }

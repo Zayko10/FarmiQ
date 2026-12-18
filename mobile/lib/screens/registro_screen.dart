@@ -35,14 +35,14 @@ class _RegistroScreenState extends State<RegistroScreen> {
   }
 
   InputDecoration _campo(String etiqueta, IconData icono, {Widget? sufijo}) => InputDecoration(
-        labelText: etiqueta,
-        prefixIcon: Icon(icono),
-        suffixIcon: sufijo,
-        filled: true,
-        fillColor: Colors.white,
-        border: bordeRedondeado(),
-        enabledBorder: bordeRedondeado(),
-      );
+    labelText: etiqueta,
+    prefixIcon: Icon(icono),
+    suffixIcon: sufijo,
+    filled: true,
+    fillColor: Colors.white,
+    border: bordeRedondeado(),
+    enabledBorder: bordeRedondeado(),
+  );
 
   Future<void> _registrar() async {
     if (_nombre.text.trim().length < 2) {
@@ -140,10 +140,7 @@ class _RegistroScreenState extends State<RegistroScreen> {
                     onChanged: (v) => setState(() => _acepta = v ?? false),
                     title: const Text('Acepto los términos y condiciones'),
                   ),
-                  if (_error != null) ...[
-                    Aviso(_error!),
-                    const SizedBox(height: 12),
-                  ],
+                  if (_error != null) ...[Aviso(_error!), const SizedBox(height: 12)],
                   FilledButton(
                     onPressed: _cargando ? null : _registrar,
                     child: _cargando

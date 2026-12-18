@@ -1,0 +1,25 @@
+# SITIO = ":80" (solo HTTP, con la IP pública) o un dominio, p. ej. "farmiq.midominio.com"
+# (Caddy obtiene y renueva el certificado HTTPS solo). Se define en .env.production.
+{$SITIO} {
+	encode zstd gzip
+
+	# API
+	handle /api/* {
+		reverse_proxy api:3000
+	}
+
+	# App web (Flutter): cualquier otra ruta devuelve index.html
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+		header /index.html Cache-Control "no-cache"
+		header /flutter_service_worker.js Cache-Control "no-cache"
+	}
+
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+}
