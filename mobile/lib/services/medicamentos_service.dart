@@ -4,12 +4,7 @@ import 'api_client.dart';
 import 'ubicacion_service.dart';
 
 class ResultadoBusqueda {
-  const ResultadoBusqueda({
-    required this.medicamentos,
-    required this.filtrosActivos,
-    this.mensaje,
-    this.sugerencia,
-  });
+  const ResultadoBusqueda({required this.medicamentos, required this.filtrosActivos, this.mensaje, this.sugerencia});
 
   final List<Medicamento> medicamentos;
   final int filtrosActivos;
@@ -75,6 +70,26 @@ class MedicamentosService {
     final datos = await _api.get('/api/v1/medicamentos/$id/alternativas');
     return (datos['alternativas'] as List<dynamic>? ?? [])
         .map((e) => Alternativa.fromJson(e as Map<String, dynamic>))
+        .toList();
+  }
+
+  /// HU08: productos relacionados o complementarios con stock.
+  Future<List<Medicamento>> relacionados(String id) async {
+    final datos = await _api.get('/api/v1/medicamentos/$id/relacionados');
+    return (datos['relacionados'] as List<dynamic>? ?? [])
+        .map((e) => Medicamento.fromJson(e as Map<String, dynamic>))
+        .toList();
+  }
+
+  /// HU08: sugerencias para los productos del carrito (prefiere la botica indicada).
+  Future<List<Medicamento>> sugerenciasCarrito(List<String> ids, {String? boticaId}) async {
+    if (ids.isEmpty) return const [];
+    final datos = await _api.get(
+      '/api/v1/medicamentos/sugerencias',
+      consulta: {'ids': ids.take(20).join(','), 'botica_id': ?boticaId},
+    );
+    return (datos['relacionados'] as List<dynamic>? ?? [])
+        .map((e) => Medicamento.fromJson(e as Map<String, dynamic>))
         .toList();
   }
 

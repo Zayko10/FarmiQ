@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../services/sesion.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/adaptativo.dart';
 
 class PanelCuentaScreen extends StatelessWidget {
   const PanelCuentaScreen({super.key});
@@ -14,7 +15,7 @@ class PanelCuentaScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Mi cuenta')),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: rellenoAdaptativo(context, anchoMaximo: 760),
         children: [
           Row(
             children: [

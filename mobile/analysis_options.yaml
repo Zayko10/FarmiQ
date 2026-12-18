@@ -15,6 +15,10 @@ analyzer:
     - android/**
     - ios/**
     - web/**
+  # Flutter 3.47+ marca material.dart como obsoleto (migración a material_ui). Se mantiene
+  # compatible con versiones anteriores de Flutter, así que no se reporta como aviso.
+  errors:
+    deprecated_member_use: ignore
 
 linter:
   # The lint rules applied to this project can be customized in the
@@ -33,3 +37,4 @@ linter:
 
 # Additional information about this file can be found at
 # https://dart.dev/guides/language/analysis-options
+

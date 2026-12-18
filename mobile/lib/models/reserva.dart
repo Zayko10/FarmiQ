@@ -19,6 +19,15 @@ class Reserva {
     this.metodoPago,
     this.concentracion,
     this.presentacion,
+    this.pedidoId,
+    this.imagenUrl,
+    this.creadoEn,
+    this.pagadaEn,
+    this.entregadaEn,
+    this.canceladaEn,
+    this.expiraEn,
+    this.expiradaEn,
+    this.actualizadoEn,
   }) : venceLocal = DateTime.now().add(Duration(seconds: segundosRestantes));
 
   final String id;
@@ -38,12 +47,29 @@ class Reserva {
   final String? concentracion;
   final String? presentacion;
 
+  /// HU06: reservas creadas juntas desde el carrito comparten pedido.
+  final String? pedidoId;
+  final String? imagenUrl;
+
+  /// HU12: momentos de cada etapa.
+  final DateTime? creadoEn;
+  final DateTime? pagadaEn;
+  final DateTime? entregadaEn;
+  final DateTime? canceladaEn;
+  final DateTime? expiraEn;
+  final DateTime? expiradaEn;
+
+  /// HU12: fecha y hora de la última actualización del estado.
+  final DateTime? actualizadoEn;
+
   /// Momento en que vence según el reloj del dispositivo (calculado con los segundos que dio la API,
   /// así no depende de que el reloj del teléfono esté bien).
   final DateTime venceLocal;
 
   bool get pendiente => estado == 'pendiente_pago';
   bool get pagada => estado == 'pagada';
+  bool get entregada => estado == 'entregada';
+  bool get terminada => estado == 'entregada' || estado == 'expirada' || estado == 'cancelada';
 
   int get segundosAhora {
     if (!pendiente) return 0;
@@ -51,12 +77,12 @@ class Reserva {
     return s < 0 ? 0 : s;
   }
 
-  String get descripcionProducto => [concentracion, presentacion]
-      .whereType<String>()
-      .where((p) => p.isNotEmpty)
-      .join(' · ');
+  String get descripcionProducto =>
+      [concentracion, presentacion].whereType<String>().where((p) => p.isNotEmpty).join(' · ');
 
-  String get estadoTexto {
+  String get estadoTexto => textoEstado(estado);
+
+  static String textoEstado(String estado) {
     switch (estado) {
       case 'pendiente_pago':
         return 'Pendiente de pago';
@@ -91,6 +117,80 @@ class Reserva {
       metodoPago: json['metodo_pago'] as String?,
       concentracion: json['concentracion'] as String?,
       presentacion: json['presentacion'] as String?,
+      pedidoId: json['pedido_id'] as String?,
+      imagenUrl: json['imagen_url'] as String?,
+      creadoEn: fecha(json['creado_en']),
+      pagadaEn: fecha(json['pagada_en']),
+      entregadaEn: fecha(json['entregada_en']),
+      canceladaEn: fecha(json['cancelada_en']),
+      expiraEn: fecha(json['expira_en']),
+      expiradaEn: fecha(json['expirada_en']),
+      actualizadoEn: fecha(json['actualizado_en']),
     );
   }
 }
+
+/// HU06: varias reservas confirmadas juntas desde el carrito. Se pagan con un solo cobro.
+class Pedido {
+  Pedido({
+    required this.id,
+    required this.reservas,
+    required this.total,
+    required this.totalPorPagar,
+    required this.segundosRestantes,
+    required this.pendientePago,
+  }) : venceLocal = DateTime.now().add(Duration(seconds: segundosRestantes));
+
+  final String id;
+  final List<Reserva> reservas;
+  final double total;
+  final double totalPorPagar;
+  final int segundosRestantes;
+  final bool pendientePago;
+  final DateTime venceLocal;
+
+  int get segundosAhora {
+    if (!pendientePago) return 0;
+    final s = venceLocal.difference(DateTime.now()).inSeconds;
+    return s < 0 ? 0 : s;
+  }
+
+  /// Códigos de retiro de lo ya pagado (van dentro del QR).
+  List<String> get codigos => reservas.map((r) => r.codigo).whereType<String>().toList();
+
+  factory Pedido.fromJson(Map<String, dynamic> json) {
+    return Pedido(
+      id: json['id'] as String,
+      reservas: (json['reservas'] as List<dynamic>? ?? [])
+          .map((e) => Reserva.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      total: decimal(json['total']) ?? 0,
+      totalPorPagar: decimal(json['total_por_pagar']) ?? 0,
+      segundosRestantes: entero(json['segundos_restantes']),
+      pendientePago: json['pendiente_pago'] as bool? ?? false,
+    );
+  }
+}
+
+/// HU21: totales del historial del cliente.
+class ResumenReservas {
+  const ResumenReservas({this.compras = 0, this.totalGastado = 0, this.pendientesPago = 0, this.porRecoger = 0});
+
+  final int compras;
+  final double totalGastado;
+  final int pendientesPago;
+  final int porRecoger;
+
+  factory ResumenReservas.fromJson(Map<String, dynamic>? json) {
+    if (json == null) return const ResumenReservas();
+    return ResumenReservas(
+      compras: entero(json['compras']),
+      totalGastado: decimal(json['total_gastado']) ?? 0,
+      pendientesPago: entero(json['pendientes_pago']),
+      porRecoger: entero(json['por_recoger']),
+    );
+  }
+}
+
+/// Texto que va dentro del código QR de retiro (HU10). El panel de la botica lo lee (HU11).
+String contenidoQr(List<String> codigos) => 'FARMIQ:${codigos.join(',')}';

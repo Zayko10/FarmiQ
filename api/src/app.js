@@ -8,6 +8,7 @@ const boticasRoutes = require('./routes/boticas.routes');
 const favoritosRoutes = require('./routes/favoritos.routes');
 const reservasRoutes = require('./routes/reservas.routes');
 const panelRoutes = require('./routes/panel.routes');
+const notificacionesRoutes = require('./routes/notificaciones.routes');
 
 const app = express();
 
@@ -35,5 +36,6 @@ app.use('/api/v1/boticas', boticasRoutes);
 app.use('/api/v1/favoritos', favoritosRoutes);
 app.use('/api/v1/reservas', reservasRoutes);
 app.use('/api/v1/panel', panelRoutes);
+app.use('/api/v1/notificaciones', notificacionesRoutes);
 
 module.exports = app;

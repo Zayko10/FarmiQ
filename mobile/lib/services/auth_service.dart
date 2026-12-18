@@ -8,8 +8,7 @@ class AuthService {
   final ApiClient _api;
 
   /// HU02: inicio de sesión del cliente.
-  Future<Usuario> login(String email, String password) =>
-      _iniciar('/api/v1/auth/login', email, password);
+  Future<Usuario> login(String email, String password) => _iniciar('/api/v1/auth/login', email, password);
 
   /// Inicio de sesión del personal de botica (otra puerta de entrada).
   Future<Usuario> loginPersonal(String email, String password) =>
@@ -29,13 +28,16 @@ class AuthService {
     required String password,
     String? telefono,
   }) async {
-    await _api.post('/api/v1/auth/registro', cuerpo: {
-      'nombre': nombre.trim(),
-      'email': email.trim(),
-      if (telefono != null && telefono.trim().isNotEmpty) 'telefono': telefono.trim(),
-      'password': password,
-      'acepta_terminos': true,
-    });
+    await _api.post(
+      '/api/v1/auth/registro',
+      cuerpo: {
+        'nombre': nombre.trim(),
+        'email': email.trim(),
+        if (telefono != null && telefono.trim().isNotEmpty) 'telefono': telefono.trim(),
+        'password': password,
+        'acepta_terminos': true,
+      },
+    );
   }
 
   /// HU13: pide el código de recuperación (en desarrollo se imprime en la consola de la API).
@@ -54,11 +56,14 @@ class AuthService {
 
   /// HU14: edición de perfil.
   Future<Usuario> actualizarPerfil({String? nombre, String? telefono, String? direccion}) async {
-    final datos = await _api.patch('/api/v1/perfil', cuerpo: {
-      if (nombre != null) 'nombre': nombre.trim(),
-      if (telefono != null) 'telefono': telefono.trim(),
-      if (direccion != null) 'direccion': direccion.trim(),
-    });
+    final datos = await _api.patch(
+      '/api/v1/perfil',
+      cuerpo: {
+        if (nombre != null) 'nombre': nombre.trim(),
+        if (telefono != null) 'telefono': telefono.trim(),
+        if (direccion != null) 'direccion': direccion.trim(),
+      },
+    );
     final actual = Sesion.instancia.usuario;
     final nuevo = Usuario.fromJson({
       ...(datos['usuario'] as Map<String, dynamic>),

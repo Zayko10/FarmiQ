@@ -8,6 +8,7 @@ import '../../services/panel_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/comunes.dart';
 import '../../widgets/estado_vacio.dart';
+import '../../widgets/adaptativo.dart';
 
 /// Busca un producto que ya existe en el catálogo de FarmiQ y lo agrega al inventario de la botica.
 class AgregarProductoScreen extends StatefulWidget {
@@ -154,7 +155,7 @@ class _AgregarProductoScreenState extends State<AgregarProductoScreen> {
       );
     } else {
       cuerpo = ListView.separated(
-        padding: const EdgeInsets.all(16),
+        padding: rellenoAdaptativo(context, anchoMaximo: 820),
         itemCount: r.length,
         separatorBuilder: (context, i) => const SizedBox(height: 8),
         itemBuilder: (context, i) => TarjetaBase(
@@ -182,7 +183,7 @@ class _AgregarProductoScreenState extends State<AgregarProductoScreen> {
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.all(16),
+            padding: rellenoAdaptativo(context, anchoMaximo: 820),
             child: TextField(
               controller: _busqueda,
               autofocus: true,

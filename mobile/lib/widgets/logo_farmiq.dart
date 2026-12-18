@@ -30,15 +30,17 @@ class _LogoTexto extends StatelessWidget {
     return Text.rich(
       const TextSpan(
         children: [
-          TextSpan(text: 'Farm', style: TextStyle(color: AppColors.azul)),
-          TextSpan(text: 'iQ', style: TextStyle(color: AppColors.verde)),
+          TextSpan(
+            text: 'Farm',
+            style: TextStyle(color: AppColors.primario),
+          ),
+          TextSpan(
+            text: 'iQ',
+            style: TextStyle(color: AppColors.verde),
+          ),
         ],
       ),
-      style: TextStyle(
-        fontSize: alto * 0.9,
-        fontWeight: FontWeight.w800,
-        letterSpacing: -0.5,
-      ),
+      style: TextStyle(fontSize: alto * 0.9, fontWeight: FontWeight.w700, letterSpacing: -0.5),
     );
   }
 }

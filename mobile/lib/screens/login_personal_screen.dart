@@ -23,10 +23,10 @@ class LoginPersonalScreen extends StatelessWidget {
     );
 
     return Scaffold(
-      backgroundColor: ColoresPersonal.primario,
+      backgroundColor: ColoresPersonal.fondo,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
-        foregroundColor: Colors.white,
+        foregroundColor: AppColors.texto,
         elevation: 0,
         title: const Text('Volver'),
       ),
@@ -44,16 +44,13 @@ class LoginPersonalScreen extends StatelessWidget {
                   Text(
                     'Acceso para personal de botica',
                     textAlign: TextAlign.center,
-                    style: base.textTheme.headlineSmall?.copyWith(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w700,
-                    ),
+                    style: base.textTheme.headlineSmall?.copyWith(color: AppColors.texto, fontWeight: FontWeight.w800),
                   ),
                   const SizedBox(height: 6),
                   Text(
                     'Actualiza el stock y los precios de tu botica y entrega las reservas.',
                     textAlign: TextAlign.center,
-                    style: base.textTheme.bodyMedium?.copyWith(color: Colors.white70),
+                    style: base.textTheme.bodyMedium?.copyWith(color: AppColors.textoSuave),
                   ),
                   const SizedBox(height: 24),
                   Theme(
@@ -61,8 +58,9 @@ class LoginPersonalScreen extends StatelessWidget {
                     child: Container(
                       padding: const EdgeInsets.all(20),
                       decoration: BoxDecoration(
-                        color: ColoresPersonal.fondo,
+                        color: Colors.white,
                         borderRadius: BorderRadius.circular(24),
+                        boxShadow: sombraSuave,
                       ),
                       child: const LoginForm(personal: true),
                     ),
@@ -71,7 +69,7 @@ class LoginPersonalScreen extends StatelessWidget {
                   const Text(
                     '¿Olvidaste tu contraseña? Pide a tu administrador que la restablezca.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: Colors.white60, fontSize: 12),
+                    style: TextStyle(color: AppColors.textoSuave, fontSize: 12),
                   ),
                 ],
               ),

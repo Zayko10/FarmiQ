@@ -6,6 +6,8 @@ import '../services/api_client.dart';
 import '../services/medicamentos_service.dart';
 import '../services/ubicacion_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/adaptativo.dart';
+import '../widgets/boton_carrito.dart';
 import '../widgets/estado_vacio.dart';
 import '../widgets/medicamento_card.dart';
 import 'detalle_screen.dart';
@@ -14,6 +16,7 @@ enum _Estado { inicial, cargando, resultados, vacio, error }
 
 /// Búsqueda de medicamentos (HU03) con orden y filtros (HU16).
 class BuscarScreen extends StatefulWidget {
+  // ignore: prefer_initializing_formals
   const BuscarScreen({super.key, MedicamentosService? servicio}) : _servicio = servicio;
 
   final MedicamentosService? _servicio;
@@ -120,12 +123,7 @@ class BuscarScreenState extends State<BuscarScreen> {
     }
 
     try {
-      final resultado = await _servicio.buscar(
-        q: q,
-        orden: _orden,
-        soloStock: _soloStock,
-        posicion: posicion,
-      );
+      final resultado = await _servicio.buscar(q: q, orden: _orden, soloStock: _soloStock, posicion: posicion);
       if (!mounted || id != _peticion) return;
       setState(() {
         _resultado = resultado;
@@ -143,11 +141,11 @@ class BuscarScreenState extends State<BuscarScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Buscar medicamentos')),
+      appBar: AppBar(title: const Text('Buscar medicamentos'), actions: const [BotonCarrito(), SizedBox(width: 8)]),
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+            padding: rellenoAdaptativo(context, arriba: 8, abajo: 8),
             child: TextField(
               controller: _controller,
               focusNode: _foco,
@@ -156,20 +154,20 @@ class BuscarScreenState extends State<BuscarScreen> {
               onSubmitted: (_) => _ejecutar(),
               decoration: InputDecoration(
                 hintText: 'Nombre o principio activo',
-                filled: true,
-                fillColor: Colors.white,
-                contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-                border: bordeRedondeado(),
-                enabledBorder: bordeRedondeado(),
-                focusedBorder: bordeRedondeado(color: AppColors.azul, ancho: 2),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                border: const OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(30))),
+                enabledBorder: const OutlineInputBorder(
+                  borderRadius: BorderRadius.all(Radius.circular(30)),
+                  borderSide: BorderSide(color: AppColors.borde),
+                ),
+                focusedBorder: const OutlineInputBorder(
+                  borderRadius: BorderRadius.all(Radius.circular(30)),
+                  borderSide: BorderSide(color: AppColors.primario, width: 2),
+                ),
                 prefixIcon: const Icon(Icons.search),
                 suffixIcon: _controller.text.isEmpty
                     ? null
-                    : IconButton(
-                        icon: const Icon(Icons.close),
-                        tooltip: 'Borrar',
-                        onPressed: _borrar,
-                      ),
+                    : IconButton(icon: const Icon(Icons.close), tooltip: 'Borrar', onPressed: _borrar),
               ),
             ),
           ),
@@ -190,7 +188,7 @@ class BuscarScreenState extends State<BuscarScreen> {
           height: 48,
           child: ListView(
             scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+            padding: rellenoAdaptativo(context, arriba: 6, abajo: 6),
             children: [
               FilterChip(
                 label: const Text('Solo con stock'),
@@ -216,7 +214,7 @@ class BuscarScreenState extends State<BuscarScreen> {
         ),
         if (hayAlgoQueLimpiar)
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            padding: rellenoAdaptativo(context, arriba: 0, abajo: 0),
             child: Row(
               children: [
                 if (filtrosApi > 0)
@@ -264,26 +262,46 @@ class BuscarScreenState extends State<BuscarScreen> {
         );
       case _Estado.resultados:
         final lista = _resultado?.medicamentos ?? [];
-        return ListView.separated(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-          itemCount: lista.length + 1,
-          separatorBuilder: (context, indice) => const SizedBox(height: 10),
-          itemBuilder: (context, indice) {
-            if (indice == 0) {
-              final n = lista.length;
-              return Text(
-                '$n resultado${n == 1 ? '' : 's'}',
-                style: const TextStyle(color: AppColors.textoSuave),
-              );
-            }
-            final m = lista[indice - 1];
-            return MedicamentoCard(
-              medicamento: m,
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => DetalleScreen(medicamentoId: m.id, nombre: m.nombre),
+        return LayoutBuilder(
+          builder: (context, c) {
+            final relleno = rellenoAdaptativo(context, arriba: 4);
+            final columnas = columnasPara(c.maxWidth - relleno.horizontal, anchoTarjeta: 380);
+            final n = lista.length;
+            return CustomScrollView(
+              slivers: [
+                SliverPadding(
+                  padding: relleno.copyWith(bottom: 10),
+                  sliver: SliverToBoxAdapter(
+                    child: Text(
+                      '$n resultado${n == 1 ? '' : 's'}',
+                      style: const TextStyle(color: AppColors.textoSuave, fontWeight: FontWeight.w600),
+                    ),
+                  ),
                 ),
-              ),
+                SliverPadding(
+                  padding: relleno.copyWith(top: 0),
+                  sliver: SliverGrid.builder(
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: columnas,
+                      mainAxisSpacing: 12,
+                      crossAxisSpacing: 12,
+                      mainAxisExtent: 132,
+                    ),
+                    itemCount: n,
+                    itemBuilder: (context, i) {
+                      final m = lista[i];
+                      return MedicamentoCard(
+                        medicamento: m,
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => DetalleScreen(medicamentoId: m.id, nombre: m.nombre),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
             );
           },
         );

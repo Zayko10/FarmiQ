@@ -1,16 +1,23 @@
 import 'package:flutter/material.dart';
 
 import '../models/detalle.dart';
+import '../models/medicamento.dart';
 import '../services/api_client.dart';
+import '../services/carrito.dart';
 import '../services/medicamentos_service.dart';
 import '../services/sesion.dart';
 import '../services/ubicacion_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/formato.dart';
 import '../utils/navegacion.dart';
+import '../widgets/adaptativo.dart';
+import '../widgets/boton_carrito.dart';
 import '../widgets/comunes.dart';
 import '../widgets/estado_vacio.dart';
+import '../widgets/imagen_medicamento.dart';
 import '../widgets/reservar_sheet.dart';
+import '../widgets/sugerencias.dart';
+import 'carrito_screen.dart';
 
 /// Detalle de un medicamento: ficha técnica, boticas con stock (con distancia) y reserva.
 class DetalleScreen extends StatefulWidget {
@@ -29,6 +36,7 @@ class _DetalleScreenState extends State<DetalleScreen> {
   DetalleMedicamento? _detalle;
   List<DisponibilidadBotica>? _boticas;
   List<Alternativa> _alternativas = const [];
+  List<Medicamento> _relacionados = const [];
   String? _error;
   String? _avisoUbicacion;
   bool _buscandoUbicacion = false;
@@ -46,12 +54,14 @@ class _DetalleScreenState extends State<DetalleScreen> {
         _servicio.detalle(widget.medicamentoId),
         _servicio.disponibilidad(widget.medicamentoId, posicion: UbicacionService.ultima),
         _servicio.alternativas(widget.medicamentoId).catchError((_) => <Alternativa>[]),
+        _servicio.relacionados(widget.medicamentoId).catchError((_) => <Medicamento>[]),
       ]);
       if (!mounted) return;
       setState(() {
         _detalle = resultados[0] as DetalleMedicamento;
         _boticas = resultados[1] as List<DisponibilidadBotica>;
         _alternativas = resultados[2] as List<Alternativa>;
+        _relacionados = resultados[3] as List<Medicamento>;
       });
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -131,24 +141,49 @@ class _DetalleScreenState extends State<DetalleScreen> {
     } else if (d == null || _boticas == null) {
       cuerpo = const Center(child: CircularProgressIndicator());
     } else {
-      cuerpo = RefreshIndicator(
-        onRefresh: _cargar,
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(16),
-          children: [
-            _encabezado(d),
-            const SizedBox(height: 20),
-            _seccionBoticas(d),
-            const SizedBox(height: 20),
-            _seccionFicha(d),
-            if (_alternativas.isNotEmpty) ...[
-              const SizedBox(height: 20),
-              _seccionAlternativas(),
+      final izquierda = <Widget>[
+        _encabezado(d),
+        const SizedBox(height: 24),
+        _seccionFicha(d),
+        if (_alternativas.isNotEmpty) ...[const SizedBox(height: 24), _seccionAlternativas()],
+      ];
+      if (esEscritorio(context)) {
+        cuerpo = SingleChildScrollView(
+          padding: rellenoAdaptativo(context),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    flex: 3,
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: izquierda),
+                  ),
+                  const SizedBox(width: 24),
+                  Expanded(flex: 2, child: _seccionBoticas(d)),
+                ],
+              ),
+              if (_relacionados.isNotEmpty) ...[const SizedBox(height: 24), _seccionRelacionados()],
             ],
-          ],
-        ),
-      );
+          ),
+        );
+      } else {
+        cuerpo = RefreshIndicator(
+          onRefresh: _cargar,
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: rellenoAdaptativo(context),
+            children: [
+              izquierda.first,
+              const SizedBox(height: 24),
+              _seccionBoticas(d),
+              ...izquierda.skip(1),
+              if (_relacionados.isNotEmpty) ...[const SizedBox(height: 24), _seccionRelacionados()],
+            ],
+          ),
+        );
+      }
     }
 
     return Scaffold(
@@ -164,6 +199,8 @@ class _DetalleScreenState extends State<DetalleScreen> {
               ),
               onPressed: _alternarFavorito,
             ),
+          const BotonCarrito(),
+          const SizedBox(width: 4),
         ],
       ),
       body: cuerpo,
@@ -173,30 +210,42 @@ class _DetalleScreenState extends State<DetalleScreen> {
   Widget _encabezado(DetalleMedicamento d) {
     final textos = Theme.of(context).textTheme;
     return TarjetaBase(
+      padding: const EdgeInsets.all(20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(d.nombre, style: textos.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
-          const SizedBox(height: 2),
-          Text(d.subtitulo, style: textos.bodyMedium?.copyWith(color: AppColors.textoSuave)),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ImagenMedicamento(url: d.imagenUrl, categoria: d.categoria, tamano: 84, radio: 20),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(d.nombre, style: textos.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+                    const SizedBox(height: 2),
+                    Text(d.subtitulo, style: textos.bodyMedium?.copyWith(color: AppColors.textoSuave)),
+                  ],
+                ),
+              ),
+            ],
+          ),
           const SizedBox(height: 10),
           Wrap(
             spacing: 6,
             runSpacing: 6,
             children: [
-              EtiquetaChip(d.categoria, color: AppColors.azul),
+              EtiquetaChip(d.categoria, color: AppColors.primario),
               if (d.esGenerico) const EtiquetaChip('Genérico', color: AppColors.verde),
-              if (d.requiereReceta) const EtiquetaChip('Con receta', color: Color(0xFFB7791F)),
+              if (d.requiereReceta) const EtiquetaChip('Con receta', color: AppColors.naranja),
               EtiquetaChip(
                 d.disponible ? 'Disponible' : 'Sin stock',
                 color: d.disponible ? AppColors.verde : AppColors.alerta,
               ),
             ],
           ),
-          if (d.descripcion != null) ...[
-            const SizedBox(height: 12),
-            Text(d.descripcion!),
-          ],
+          if (d.descripcion != null) ...[const SizedBox(height: 12), Text(d.descripcion!)],
           if (d.laboratorio != null) ...[
             const SizedBox(height: 6),
             Text('Laboratorio: ${d.laboratorio}', style: textos.bodySmall?.copyWith(color: AppColors.textoSuave)),
@@ -209,7 +258,7 @@ class _DetalleScreenState extends State<DetalleScreen> {
                   const TextSpan(text: 'Desde  '),
                   TextSpan(
                     text: soles(d.precioDesde),
-                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 22, color: AppColors.azul),
+                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 22, color: AppColors.primario),
                   ),
                 ],
               ),
@@ -220,10 +269,7 @@ class _DetalleScreenState extends State<DetalleScreen> {
     );
   }
 
-  Widget _titulo(String texto) => Padding(
-        padding: const EdgeInsets.only(bottom: 10),
-        child: Text(texto, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-      );
+  Widget _titulo(String texto, {String? subtitulo}) => TituloSeccion(texto, subtitulo: subtitulo);
 
   Widget _seccionBoticas(DetalleMedicamento d) {
     final boticas = _boticas ?? const <DisponibilidadBotica>[];
@@ -232,12 +278,12 @@ class _DetalleScreenState extends State<DetalleScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _titulo('Dónde comprarlo'),
+        _titulo('Dónde comprarlo', subtitulo: 'Elige la botica, agrégalo al carrito o resérvalo ya'),
         if (!conDistancia) ...[
           TarjetaBase(
             child: Row(
               children: [
-                const Icon(Icons.my_location, color: AppColors.azul),
+                const Icon(Icons.my_location, color: AppColors.primario),
                 const SizedBox(width: 12),
                 const Expanded(child: Text('Activa tu ubicación para ver las boticas más cercanas a ti.')),
                 TextButton(
@@ -249,10 +295,7 @@ class _DetalleScreenState extends State<DetalleScreen> {
               ],
             ),
           ),
-          if (_avisoUbicacion != null) ...[
-            const SizedBox(height: 8),
-            Aviso(_avisoUbicacion!),
-          ],
+          if (_avisoUbicacion != null) ...[const SizedBox(height: 8), Aviso(_avisoUbicacion!)],
           const SizedBox(height: 10),
         ],
         if (boticas.isEmpty)
@@ -262,10 +305,7 @@ class _DetalleScreenState extends State<DetalleScreen> {
             icono: Icons.inventory_2_outlined,
           )
         else
-          for (final b in boticas) ...[
-            _tarjetaBotica(d, b),
-            const SizedBox(height: 10),
-          ],
+          for (final b in boticas) ...[_tarjetaBotica(d, b), const SizedBox(height: 10)],
       ],
     );
   }
@@ -281,8 +321,7 @@ class _DetalleScreenState extends State<DetalleScreen> {
               Expanded(
                 child: Text(b.nombre, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
               ),
-              if (b.distanciaKm != null)
-                EtiquetaChip('a ${distanciaTexto(b.distanciaKm)}', color: AppColors.azul),
+              if (b.distanciaKm != null) EtiquetaChip('a ${distanciaTexto(b.distanciaKm)}', color: AppColors.primario),
             ],
           ),
           Text(b.direccion, style: const TextStyle(color: AppColors.textoSuave, fontSize: 13)),
@@ -291,53 +330,89 @@ class _DetalleScreenState extends State<DetalleScreen> {
             children: [
               EtiquetaChip(
                 poco ? 'Quedan ${b.stock}' : '${b.stock} disponibles',
-                color: poco ? const Color(0xFFB7791F) : AppColors.verde,
+                color: poco ? AppColors.naranja : AppColors.verde,
               ),
               const Spacer(),
               Text(
                 soles(b.precio),
-                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 20, color: AppColors.azul),
+                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 20, color: AppColors.primario),
               ),
             ],
           ),
           if (b.minutosDesdeActualizacion != null) ...[
-            const SizedBox(height: 6),
-            Text(
-              b.desactualizado
-                  ? 'Stock actualizado ${tiempoRelativo(b.minutosDesdeActualizacion)}: confirma con la botica antes de ir.'
-                  : 'Stock actualizado ${tiempoRelativo(b.minutosDesdeActualizacion)}',
-              style: TextStyle(
-                fontSize: 12,
-                color: b.desactualizado ? const Color(0xFFB7791F) : AppColors.textoSuave,
-              ),
-            ),
+            const SizedBox(height: 8),
+            IndicadorActualizacion(minutos: b.minutosDesdeActualizacion!, desactualizado: b.desactualizado),
           ],
-          const SizedBox(height: 10),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton.icon(
-              icon: const Icon(Icons.shopping_bag_outlined),
-              label: const Text('Reservar'),
-              onPressed: () async {
-                await mostrarReserva(
-                  context,
-                  boticaId: b.boticaId,
-                  boticaNombre: b.nombre,
-                  medicamentoId: d.id,
-                  medicamentoNombre: d.nombre,
-                  precio: b.precio,
-                  stock: b.stock,
-                  requiereReceta: d.requiereReceta,
-                );
-                // El stock pudo cambiar con la reserva
-                if (mounted) _cargar();
-              },
-            ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  icon: const Icon(Icons.add_shopping_cart),
+                  label: const Text('Al carrito'),
+                  onPressed: () => _agregarAlCarrito(d, b),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: FilledButton.icon(
+                  style: estiloReservar,
+                  icon: const Icon(Icons.shopping_bag_outlined),
+                  label: const Text('Reservar'),
+                  onPressed: () async {
+                    await mostrarReserva(
+                      context,
+                      boticaId: b.boticaId,
+                      boticaNombre: b.nombre,
+                      medicamentoId: d.id,
+                      medicamentoNombre: d.nombre,
+                      precio: b.precio,
+                      stock: b.stock,
+                      requiereReceta: d.requiereReceta,
+                    );
+                    // El stock pudo cambiar con la reserva
+                    if (mounted) _cargar();
+                  },
+                ),
+              ),
+            ],
           ),
         ],
       ),
     );
   }
+
+  // HU06: agrega el producto de esta botica al carrito
+  void _agregarAlCarrito(DetalleMedicamento d, DisponibilidadBotica b) {
+    final error = Carrito.instancia.agregar(
+      ItemCarrito(
+        boticaId: b.boticaId,
+        boticaNombre: b.nombre,
+        medicamentoId: d.id,
+        nombre: d.nombre,
+        precio: b.precio,
+        cantidad: 1,
+        stock: b.stock,
+        descripcion: d.subtitulo,
+        requiereReceta: d.requiereReceta,
+        imagenUrl: d.imagenUrl,
+      ),
+    );
+    mostrarMensaje(
+      context,
+      error ?? '${d.nombre} se agregó a tu carrito',
+      accion: error == null
+          ? SnackBarAction(
+              label: 'Ver carrito',
+              onPressed: () =>
+                  Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const CarritoScreen())),
+            )
+          : null,
+    );
+  }
+
+  // HU08: sugerencias de productos relacionados o complementarios (con botica y agregado rápido)
+  Widget _seccionRelacionados() => SeccionSugerencias(sugerencias: _relacionados);
 
   Widget _seccionFicha(DetalleMedicamento d) {
     final f = d.ficha;
@@ -368,13 +443,6 @@ class _DetalleScreenState extends State<DetalleScreen> {
       children: [
         _titulo('Ficha técnica'),
         Card(
-          color: Colors.white,
-          elevation: 0,
-          margin: EdgeInsets.zero,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-            side: const BorderSide(color: AppColors.borde),
-          ),
           clipBehavior: Clip.antiAlias,
           child: Column(
             children: [
@@ -413,7 +481,9 @@ class _DetalleScreenState extends State<DetalleScreen> {
         for (final a in _alternativas) ...[
           TarjetaBase(
             onTap: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => DetalleScreen(medicamentoId: a.id, nombre: a.nombre)),
+              MaterialPageRoute<void>(
+                builder: (_) => DetalleScreen(medicamentoId: a.id, nombre: a.nombre),
+              ),
             ),
             child: Row(
               children: [

@@ -3,9 +3,11 @@ import 'package:flutter/material.dart';
 import '../../services/api_client.dart';
 import '../../services/panel_service.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/adaptativo.dart';
 import '../../widgets/comunes.dart';
+import '../../widgets/imagen_medicamento.dart';
 
-const _categorias = [
+const categoriasProducto = [
   'Dolor y fiebre',
   'Dolor muscular',
   'Alergias',
@@ -43,10 +45,11 @@ class _NuevoProductoScreenState extends State<NuevoProductoScreen> {
   final _indicaciones = TextEditingController();
   final _contraindicaciones = TextEditingController();
   final _efectos = TextEditingController();
+  final _imagen = TextEditingController();
   final _stock = TextEditingController(text: '10');
   final _precio = TextEditingController();
 
-  String _categoria = _categorias.first;
+  String _categoria = categoriasProducto.first;
   bool _generico = false;
   bool _receta = false;
   bool _guardando = false;
@@ -55,8 +58,19 @@ class _NuevoProductoScreenState extends State<NuevoProductoScreen> {
   @override
   void dispose() {
     for (final c in [
-      _nombre, _principio, _concentracion, _presentacion, _laboratorio, _dosis,
-      _descripcion, _indicaciones, _contraindicaciones, _efectos, _stock, _precio,
+      _nombre,
+      _principio,
+      _concentracion,
+      _presentacion,
+      _laboratorio,
+      _dosis,
+      _descripcion,
+      _indicaciones,
+      _contraindicaciones,
+      _efectos,
+      _stock,
+      _precio,
+      _imagen,
     ]) {
       c.dispose();
     }
@@ -64,13 +78,13 @@ class _NuevoProductoScreenState extends State<NuevoProductoScreen> {
   }
 
   InputDecoration _campo(String etiqueta, {String? ayuda}) => InputDecoration(
-        labelText: etiqueta,
-        helperText: ayuda,
-        filled: true,
-        fillColor: Colors.white,
-        border: bordeRedondeado(),
-        enabledBorder: bordeRedondeado(),
-      );
+    labelText: etiqueta,
+    helperText: ayuda,
+    filled: true,
+    fillColor: Colors.white,
+    border: bordeRedondeado(),
+    enabledBorder: bordeRedondeado(),
+  );
 
   Widget _texto(TextEditingController c, String etiqueta, {String? ayuda, int lineas = 1, TextInputType? teclado}) {
     return Padding(
@@ -86,9 +100,9 @@ class _NuevoProductoScreenState extends State<NuevoProductoScreen> {
   }
 
   Widget _titulo(String t) => Padding(
-        padding: const EdgeInsets.only(top: 8, bottom: 10),
-        child: Text(t, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-      );
+    padding: const EdgeInsets.only(top: 8, bottom: 10),
+    child: Text(t, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+  );
 
   Future<void> _guardar() async {
     final obligatorios = {
@@ -134,6 +148,7 @@ class _NuevoProductoScreenState extends State<NuevoProductoScreen> {
       'indicaciones': opcional(_indicaciones),
       'contraindicaciones': opcional(_contraindicaciones),
       'efectos_adversos': opcional(_efectos),
+      'imagen_url': opcional(_imagen),
     }..removeWhere((clave, valor) => valor == null);
 
     setState(() {
@@ -158,7 +173,7 @@ class _NuevoProductoScreenState extends State<NuevoProductoScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Producto nuevo')),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: rellenoAdaptativo(context, anchoMaximo: 760),
         children: [
           _titulo('Datos del producto'),
           _texto(_nombre, 'Nombre comercial *'),
@@ -174,13 +189,31 @@ class _NuevoProductoScreenState extends State<NuevoProductoScreen> {
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
             child: DropdownButtonFormField<String>(
-              value: _categoria,
+              initialValue: _categoria,
               decoration: _campo('Categoría *'),
-              items: [for (final c in _categorias) DropdownMenuItem(value: c, child: Text(c))],
+              items: [for (final c in categoriasProducto) DropdownMenuItem(value: c, child: Text(c))],
               onChanged: (v) => setState(() => _categoria = v ?? _categoria),
             ),
           ),
           _texto(_laboratorio, 'Laboratorio (opcional)'),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: TextField(
+                    controller: _imagen,
+                    keyboardType: TextInputType.url,
+                    onChanged: (_) => setState(() {}),
+                    decoration: _campo('Imagen (enlace, opcional)', ayuda: 'Ej.: https://.../foto.png'),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              ImagenMedicamento(url: _imagen.text.trim(), categoria: _categoria, tamano: 56),
+            ],
+          ),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             title: const Text('Es genérico'),
@@ -215,19 +248,10 @@ class _NuevoProductoScreenState extends State<NuevoProductoScreen> {
               ),
             ],
           ),
-          if (_error != null) ...[
-            Aviso(_error!),
-            const SizedBox(height: 12),
-          ],
+          if (_error != null) ...[Aviso(_error!), const SizedBox(height: 12)],
           FilledButton(
             onPressed: _guardando ? null : _guardar,
-            child: _guardando
-                ? const SizedBox(
-                    height: 22,
-                    width: 22,
-                    child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
-                  )
-                : const Text('Guardar producto'),
+            child: _guardando ? cargandoEnBoton : const Text('Guardar producto'),
           ),
           const SizedBox(height: 24),
         ],

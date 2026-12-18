@@ -41,15 +41,15 @@ class Usuario {
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'nombre': nombre,
-        'email': email,
-        'rol': rol,
-        'telefono': telefono,
-        'direccion': direccion,
-        'botica_id': boticaId,
-        'botica_nombre': boticaNombre,
-      };
+    'id': id,
+    'nombre': nombre,
+    'email': email,
+    'rol': rol,
+    'telefono': telefono,
+    'direccion': direccion,
+    'botica_id': boticaId,
+    'botica_nombre': boticaNombre,
+  };
 
   Usuario copiarCon({String? nombre, String? telefono, String? direccion}) {
     return Usuario(

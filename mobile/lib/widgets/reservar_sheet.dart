@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../services/notificador/notificador.dart';
+
 import '../screens/reserva_detalle_screen.dart';
 import '../services/api_client.dart';
 import '../services/reservas_service.dart';
@@ -86,6 +88,8 @@ class _ReservarSheetState extends State<_ReservarSheet> {
   int get _maximo => widget.stock < _maxPorPedido ? widget.stock : _maxPorPedido;
 
   Future<void> _confirmar() async {
+    // HU18: permiso para avisar en el navegador cuando la reserva esté por vencer
+    Notificador.pedirPermiso();
     final navegador = Navigator.of(context);
     final padre = widget.contextoPadre;
     setState(() {
@@ -100,9 +104,8 @@ class _ReservarSheetState extends State<_ReservarSheet> {
       );
       navegador.pop();
       if (padre.mounted) {
-        await Navigator.of(padre).push(
-          MaterialPageRoute<void>(builder: (_) => ReservaDetalleScreen(reserva: resultado.reserva)),
-        );
+        await Navigator.of(padre)
+            .push(MaterialPageRoute<void>(builder: (_) => ReservaDetalleScreen(reserva: resultado.reserva)));
       }
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -171,7 +174,7 @@ class _ReservarSheetState extends State<_ReservarSheet> {
                 Text('Total a pagar', style: textos.titleMedium),
                 Text(
                   soles(total),
-                  style: textos.titleLarge?.copyWith(fontWeight: FontWeight.w800, color: AppColors.azul),
+                  style: textos.titleLarge?.copyWith(fontWeight: FontWeight.w700, color: AppColors.primario),
                 ),
               ],
             ),
@@ -179,23 +182,21 @@ class _ReservarSheetState extends State<_ReservarSheet> {
             const Aviso(
               'Separamos tu producto por 15 minutos. Debes pagar dentro de ese tiempo; '
               'si no, se libera automáticamente para otros clientes.',
-              color: AppColors.azul,
+              color: AppColors.primario,
               icono: Icons.timer_outlined,
             ),
             if (widget.requiereReceta) ...[
               const SizedBox(height: 8),
               const Aviso(
                 'Este medicamento requiere receta médica. Llévala al recogerlo.',
-                color: Color(0xFFB7791F),
+                color: AppColors.naranja,
                 icono: Icons.medical_information_outlined,
               ),
             ],
-            if (_error != null) ...[
-              const SizedBox(height: 8),
-              Aviso(_error!),
-            ],
+            if (_error != null) ...[const SizedBox(height: 8), Aviso(_error!)],
             const SizedBox(height: 16),
             FilledButton(
+              style: estiloReservar,
               onPressed: _cargando ? null : _confirmar,
               child: _cargando
                   ? const SizedBox(

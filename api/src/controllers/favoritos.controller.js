@@ -16,7 +16,8 @@ async function listarFavoritos(req, res) {
   try {
     const { rows } = await pool.query(
       `SELECT m.id, m.nombre, m.principio_activo, m.concentracion, m.presentacion,
-              m.es_generico, p.precio_desde, COALESCE(p.disponible, false) AS disponible,
+              m.es_generico, m.requiere_receta, m.categoria, m.imagen_url,
+              p.precio_desde, COALESCE(p.disponible, false) AS disponible,
               f.creado_en AS agregado_en
          FROM favoritos f
          JOIN medicamentos m ON m.id = f.medicamento_id AND m.activo

@@ -31,3 +31,18 @@ String mmss(int segundos) {
 int entero(dynamic valor, [int porDefecto = 0]) => (valor as num?)?.toInt() ?? porDefecto;
 
 double? decimal(dynamic valor) => (valor as num?)?.toDouble();
+
+DateTime? fecha(dynamic valor) => valor is String ? DateTime.tryParse(valor)?.toLocal() : null;
+
+const _meses = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+
+/// "24 nov, 09:15"
+String fechaHora(DateTime? f) {
+  if (f == null) return '';
+  final h = f.hour.toString().padLeft(2, '0');
+  final m = f.minute.toString().padLeft(2, '0');
+  return '${f.day} ${_meses[f.month - 1]}, $h:$m';
+}
+
+/// "24 nov 2026"
+String fechaCorta(DateTime? f) => f == null ? '' : '${f.day} ${_meses[f.month - 1]} ${f.year}';

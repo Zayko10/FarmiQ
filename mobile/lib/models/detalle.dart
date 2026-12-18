@@ -56,6 +56,7 @@ class DetalleMedicamento {
     this.descripcion,
     this.precioDesde,
     this.esFavorito,
+    this.imagenUrl,
   });
 
   final String id;
@@ -71,30 +72,30 @@ class DetalleMedicamento {
   final String? descripcion;
   final double? precioDesde;
   final Ficha ficha;
+  final String? imagenUrl;
 
   /// null = invitado (sin sesión)
   final bool? esFavorito;
 
-  String get subtitulo => [principioActivo, concentracion, presentacion]
-      .where((p) => p.isNotEmpty)
-      .join(' · ');
+  String get subtitulo => [principioActivo, concentracion, presentacion].where((p) => p.isNotEmpty).join(' · ');
 
   DetalleMedicamento conFavorito(bool valor) => DetalleMedicamento(
-        id: id,
-        nombre: nombre,
-        principioActivo: principioActivo,
-        concentracion: concentracion,
-        presentacion: presentacion,
-        categoria: categoria,
-        esGenerico: esGenerico,
-        requiereReceta: requiereReceta,
-        disponible: disponible,
-        laboratorio: laboratorio,
-        descripcion: descripcion,
-        precioDesde: precioDesde,
-        ficha: ficha,
-        esFavorito: valor,
-      );
+    id: id,
+    nombre: nombre,
+    principioActivo: principioActivo,
+    concentracion: concentracion,
+    presentacion: presentacion,
+    categoria: categoria,
+    esGenerico: esGenerico,
+    requiereReceta: requiereReceta,
+    disponible: disponible,
+    laboratorio: laboratorio,
+    descripcion: descripcion,
+    precioDesde: precioDesde,
+    ficha: ficha,
+    esFavorito: valor,
+    imagenUrl: imagenUrl,
+  );
 
   factory DetalleMedicamento.fromJson(Map<String, dynamic> json) {
     final m = json['medicamento'] as Map<String, dynamic>;
@@ -113,6 +114,7 @@ class DetalleMedicamento {
       precioDesde: decimal(m['precio_desde']),
       ficha: Ficha.fromJson((json['ficha'] as Map<String, dynamic>?) ?? const {}),
       esFavorito: json['es_favorito'] as bool?,
+      imagenUrl: m['imagen_url'] as String?,
     );
   }
 }

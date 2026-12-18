@@ -9,11 +9,15 @@ import '../../services/panel_service.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/formato.dart';
 import '../../widgets/comunes.dart';
+import '../../widgets/adaptativo.dart';
 import '../../widgets/estado_vacio.dart';
+import '../../widgets/imagen_medicamento.dart';
+import 'editar_producto_screen.dart';
+import 'importar_excel_screen.dart';
 import 'agregar_producto_screen.dart';
 import 'nuevo_producto_screen.dart';
 
-const _ambar = Color(0xFFB7791F);
+const _ambar = AppColors.naranja;
 
 /// HU27: inventario de la botica. Se actualiza el stock y el precio de cada producto.
 class PanelInventarioScreen extends StatefulWidget {
@@ -83,13 +87,30 @@ class PanelInventarioScreenState extends State<PanelInventarioScreen> {
       showDragHandle: true,
       builder: (_) => Padding(
         padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
-        child: _EditarSheet(item: item, servicio: _servicio),
+        child: _EditarSheet(item: item, servicio: _servicio, onEditarFicha: () => _editarFicha(item)),
       ),
     );
     if (actualizado != null && mounted) {
       mostrarMensaje(context, '${actualizado.nombre} actualizado');
       cargar();
     }
+  }
+
+  // HU25: editar datos, imagen y ficha técnica
+  Future<void> _editarFicha(ItemInventario item) async {
+    final cambio = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (_) => EditarProductoScreen(medicamentoId: item.medicamentoId, nombre: item.nombre),
+      ),
+    );
+    if (cambio == true && mounted) cargar();
+  }
+
+  // HU28: carga masiva desde Excel
+  Future<void> _importar() async {
+    final cambio = await Navigator.of(context)
+        .push<bool>(MaterialPageRoute<bool>(builder: (_) => const ImportarExcelScreen()));
+    if (cambio == true && mounted) cargar();
   }
 
   Future<void> _agregar() async {
@@ -107,6 +128,12 @@ class PanelInventarioScreenState extends State<PanelInventarioScreen> {
               onTap: () => Navigator.pop(ctx, 'catalogo'),
             ),
             ListTile(
+              leading: const Icon(Icons.table_view_outlined),
+              title: const Text('Cargar varios desde Excel'),
+              subtitle: const Text('Sube tu hoja de inventario y actualiza todo de una vez'),
+              onTap: () => Navigator.pop(ctx, 'excel'),
+            ),
+            ListTile(
               leading: const Icon(Icons.add_box_outlined),
               title: const Text('Crear producto nuevo'),
               subtitle: const Text('Registra un producto con su información completa'),
@@ -117,6 +144,7 @@ class PanelInventarioScreenState extends State<PanelInventarioScreen> {
       ),
     );
     if (opcion == null || !mounted) return;
+    if (opcion == 'excel') return _importar();
 
     final cambio = await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(
@@ -147,20 +175,73 @@ class PanelInventarioScreenState extends State<PanelInventarioScreen> {
         mensaje: 'Cambia el filtro o agrega productos con el botón de abajo.',
       );
     } else {
-      lista = RefreshIndicator(
-        onRefresh: cargar,
-        child: ListView.separated(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 90),
-          itemCount: items.length,
-          separatorBuilder: (context, i) => const SizedBox(height: 8),
-          itemBuilder: (context, i) => _fila(items[i]),
-        ),
+      final desactualizados = items.where((i) => i.desactualizado).length;
+      lista = LayoutBuilder(
+        builder: (context, c) {
+          final relleno = rellenoAdaptativo(context, arriba: 4, abajo: 90);
+          final columnas = columnasPara(c.maxWidth - relleno.horizontal, anchoTarjeta: 420);
+          return RefreshIndicator(
+            onRefresh: cargar,
+            child: CustomScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              slivers: [
+                // HU27: alerta de productos sin actualizar en las últimas 24 horas
+                if (desactualizados > 0 && _filtro != 'desactualizados')
+                  SliverPadding(
+                    padding: relleno.copyWith(bottom: 10),
+                    sliver: SliverToBoxAdapter(
+                      child: TarjetaBase(
+                        color: AppColors.naranjaSuave,
+                        onTap: () => aplicarFiltro('desactualizados'),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.update, color: _ambar),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                '$desactualizados producto${desactualizados == 1 ? '' : 's'} sin actualizar hace más de 24 h. '
+                                'Revisa su stock antes de que un cliente reserve.',
+                                style: const TextStyle(color: AppColors.naranjaOscuro, fontWeight: FontWeight.w700),
+                              ),
+                            ),
+                            const Icon(Icons.chevron_right, color: _ambar),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                SliverPadding(
+                  padding: relleno.copyWith(top: desactualizados > 0 && _filtro != 'desactualizados' ? 0 : relleno.top),
+                  sliver: SliverGrid.builder(
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: columnas,
+                      mainAxisSpacing: 10,
+                      crossAxisSpacing: 10,
+                      mainAxisExtent: 152,
+                    ),
+                    itemCount: items.length,
+                    itemBuilder: (context, i) => _fila(items[i]),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
       );
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Inventario')),
+      appBar: AppBar(
+        title: const Text('Inventario'),
+        actions: [
+          TextButton.icon(
+            onPressed: _importar,
+            icon: const Icon(Icons.table_view_outlined),
+            label: const Text('Excel'),
+          ),
+          const SizedBox(width: 8),
+        ],
+      ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _agregar,
         backgroundColor: Theme.of(context).colorScheme.secondary,
@@ -171,17 +252,13 @@ class PanelInventarioScreenState extends State<PanelInventarioScreen> {
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+            padding: rellenoAdaptativo(context, arriba: 8, abajo: 4),
             child: TextField(
               controller: _busqueda,
               onChanged: _alEscribir,
               decoration: InputDecoration(
                 hintText: 'Buscar por nombre o principio activo',
                 prefixIcon: const Icon(Icons.search),
-                filled: true,
-                fillColor: Colors.white,
-                border: bordeRedondeado(),
-                enabledBorder: bordeRedondeado(),
               ),
             ),
           ),
@@ -189,14 +266,10 @@ class PanelInventarioScreenState extends State<PanelInventarioScreen> {
             height: 48,
             child: ListView(
               scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+              padding: rellenoAdaptativo(context, arriba: 6, abajo: 6),
               children: [
                 for (final f in _filtros.entries) ...[
-                  ChoiceChip(
-                    label: Text(f.value),
-                    selected: _filtro == f.key,
-                    onSelected: (_) => aplicarFiltro(f.key),
-                  ),
+                  ChoiceChip(label: Text(f.value), selected: _filtro == f.key, onSelected: (_) => aplicarFiltro(f.key)),
                   const SizedBox(width: 8),
                 ],
               ],
@@ -215,14 +288,28 @@ class PanelInventarioScreenState extends State<PanelInventarioScreen> {
 
     return TarjetaBase(
       onTap: () => _editar(p),
+      padding: const EdgeInsets.all(12),
       child: Row(
         children: [
+          ImagenMedicamento(url: p.imagenUrl, categoria: p.categoria, tamano: 48, radio: 12),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Text(p.nombre, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
-                Text(p.descripcion, style: const TextStyle(color: AppColors.textoSuave, fontSize: 12)),
+                Text(
+                  p.nombre,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+                ),
+                Text(
+                  p.descripcion,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: AppColors.textoSuave, fontSize: 12),
+                ),
                 const SizedBox(height: 6),
                 Wrap(
                   spacing: 6,
@@ -231,8 +318,29 @@ class PanelInventarioScreenState extends State<PanelInventarioScreen> {
                     EtiquetaChip('Físico ${p.stock}', color: AppColors.textoSuave),
                     if (p.stockReservado > 0) EtiquetaChip('Reservado ${p.stockReservado}', color: _ambar),
                     if (p.desactualizado)
-                      EtiquetaChip('Actualizado ${tiempoRelativo(p.minutosDesdeActualizacion)}', color: _ambar),
+                      const EtiquetaChip('Revisar stock', color: _ambar, icono: Icons.warning_amber_rounded),
                     if (p.requiereReceta) const EtiquetaChip('Con receta', color: AppColors.textoSuave),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                // HU27 escenario 1: última actualización de cada producto (y quién la hizo)
+                Row(
+                  children: [
+                    Icon(Icons.update, size: 14, color: p.desactualizado ? _ambar : AppColors.textoSuave),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: Text(
+                        'Actualizado ${fechaHora(p.actualizadoEn)}'
+                        '${p.actualizadoPor != null ? ' · ${p.actualizadoPor}' : ''}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: p.desactualizado ? FontWeight.w700 : FontWeight.w500,
+                          color: p.desactualizado ? AppColors.naranjaOscuro : AppColors.textoSuave,
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ],
@@ -244,7 +352,7 @@ class PanelInventarioScreenState extends State<PanelInventarioScreen> {
             children: [
               Text(
                 '${p.disponible}',
-                style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: colorStock),
+                style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: colorStock),
               ),
               Text('disponibles', style: TextStyle(fontSize: 11, color: colorStock)),
               const SizedBox(height: 2),
@@ -259,10 +367,11 @@ class PanelInventarioScreenState extends State<PanelInventarioScreen> {
 
 /// Hoja para cambiar el stock y el precio de un producto.
 class _EditarSheet extends StatefulWidget {
-  const _EditarSheet({required this.item, required this.servicio});
+  const _EditarSheet({required this.item, required this.servicio, required this.onEditarFicha});
 
   final ItemInventario item;
   final PanelService servicio;
+  final VoidCallback onEditarFicha;
 
   @override
   State<_EditarSheet> createState() => _EditarSheetState();
@@ -344,10 +453,7 @@ class _EditarSheetState extends State<_EditarSheet> {
             const SizedBox(height: 6),
             Row(
               children: [
-                IconButton.outlined(
-                  onPressed: _guardando ? null : () => _sumar(-1),
-                  icon: const Icon(Icons.remove),
-                ),
+                IconButton.outlined(onPressed: _guardando ? null : () => _sumar(-1), icon: const Icon(Icons.remove)),
                 const SizedBox(width: 8),
                 Expanded(
                   child: TextField(
@@ -356,14 +462,11 @@ class _EditarSheetState extends State<_EditarSheet> {
                     keyboardType: TextInputType.number,
                     inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                     style: textos.titleLarge?.copyWith(fontWeight: FontWeight.w700),
-                    decoration: InputDecoration(border: bordeRedondeado(), enabledBorder: bordeRedondeado()),
+                    decoration: const InputDecoration(),
                   ),
                 ),
                 const SizedBox(width: 8),
-                IconButton.outlined(
-                  onPressed: _guardando ? null : () => _sumar(1),
-                  icon: const Icon(Icons.add),
-                ),
+                IconButton.outlined(onPressed: _guardando ? null : () => _sumar(1), icon: const Icon(Icons.add)),
                 const SizedBox(width: 4),
                 TextButton(onPressed: _guardando ? null : () => _sumar(10), child: const Text('+10')),
               ],
@@ -372,27 +475,24 @@ class _EditarSheetState extends State<_EditarSheet> {
             TextField(
               controller: _precio,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: InputDecoration(
-                labelText: 'Precio (S/)',
-                prefixIcon: const Icon(Icons.sell_outlined),
-                border: bordeRedondeado(),
-                enabledBorder: bordeRedondeado(),
-              ),
+              decoration: InputDecoration(labelText: 'Precio (S/)', prefixIcon: const Icon(Icons.sell_outlined)),
             ),
-            if (_error != null) ...[
-              const SizedBox(height: 10),
-              Aviso(_error!),
-            ],
+            if (_error != null) ...[const SizedBox(height: 10), Aviso(_error!)],
             const SizedBox(height: 16),
             FilledButton(
               onPressed: _guardando ? null : _guardar,
-              child: _guardando
-                  ? const SizedBox(
-                      height: 22,
-                      width: 22,
-                      child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
-                    )
-                  : const Text('Guardar'),
+              child: _guardando ? cargandoEnBoton : const Text('Guardar'),
+            ),
+            const SizedBox(height: 6),
+            TextButton.icon(
+              onPressed: _guardando
+                  ? null
+                  : () {
+                      Navigator.of(context).pop();
+                      widget.onEditarFicha();
+                    },
+              icon: const Icon(Icons.edit_note),
+              label: const Text('Editar datos, imagen y ficha técnica'),
             ),
           ],
         ),

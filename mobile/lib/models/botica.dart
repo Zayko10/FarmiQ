@@ -66,9 +66,7 @@ class ProductoBotica {
   final double precio;
   final int? minutosDesdeActualizacion;
 
-  String get descripcion => [principioActivo, concentracion, presentacion]
-      .where((p) => p.isNotEmpty)
-      .join(' · ');
+  String get descripcion => [principioActivo, concentracion, presentacion].where((p) => p.isNotEmpty).join(' · ');
 
   factory ProductoBotica.fromJson(Map<String, dynamic> json) {
     return ProductoBotica(

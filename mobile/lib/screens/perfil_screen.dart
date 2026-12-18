@@ -5,6 +5,7 @@ import '../services/auth_service.dart';
 import '../services/sesion.dart';
 import '../theme/app_theme.dart';
 import '../widgets/comunes.dart';
+import '../widgets/adaptativo.dart';
 
 /// HU14: edición de perfil.
 class PerfilScreen extends StatefulWidget {
@@ -62,11 +63,7 @@ class _PerfilScreenState extends State<PerfilScreen> {
       _error = null;
     });
     try {
-      await _servicio.actualizarPerfil(
-        nombre: _nombre.text,
-        telefono: _telefono.text,
-        direccion: _direccion.text,
-      );
+      await _servicio.actualizarPerfil(nombre: _nombre.text, telefono: _telefono.text, direccion: _direccion.text);
       mensajero.showSnackBar(const SnackBar(content: Text('Perfil actualizado')));
       if (mounted) navegador.pop();
     } on ApiException catch (e) {
@@ -79,20 +76,20 @@ class _PerfilScreenState extends State<PerfilScreen> {
   }
 
   InputDecoration _campo(String etiqueta, IconData icono) => InputDecoration(
-        labelText: etiqueta,
-        prefixIcon: Icon(icono),
-        filled: true,
-        fillColor: Colors.white,
-        border: bordeRedondeado(),
-        enabledBorder: bordeRedondeado(),
-      );
+    labelText: etiqueta,
+    prefixIcon: Icon(icono),
+    filled: true,
+    fillColor: Colors.white,
+    border: bordeRedondeado(),
+    enabledBorder: bordeRedondeado(),
+  );
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Editar perfil')),
       body: ListView(
-        padding: const EdgeInsets.all(20),
+        padding: rellenoAdaptativo(context, anchoMaximo: 640, arriba: 20),
         children: [
           TextField(controller: _nombre, decoration: _campo('Nombre completo', Icons.person_outline)),
           const SizedBox(height: 12),
@@ -109,10 +106,7 @@ class _PerfilScreenState extends State<PerfilScreen> {
             'Tu correo (${Sesion.instancia.usuario?.email ?? ''}) no se puede cambiar.',
             style: const TextStyle(color: AppColors.textoSuave, fontSize: 12),
           ),
-          if (_error != null) ...[
-            const SizedBox(height: 12),
-            Aviso(_error!),
-          ],
+          if (_error != null) ...[const SizedBox(height: 12), Aviso(_error!)],
           const SizedBox(height: 18),
           FilledButton(
             onPressed: _cargando ? null : _guardar,

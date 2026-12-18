@@ -20,7 +20,7 @@ async function obtenerDetalle(req, res) {
               m.categoria, m.es_generico, m.requiere_receta,
               m.dosis_referencial, m.prospecto_url,
               m.laboratorio, m.descripcion, m.indicaciones, m.contraindicaciones,
-              m.efectos_adversos, m.conservacion,
+              m.efectos_adversos, m.conservacion, m.imagen_url,
               MIN(i.precio)::float8                 AS precio_desde,
               COALESCE(bool_or((i.stock - i.stock_reservado) > 0), false) AS disponible
          FROM medicamentos m
@@ -78,6 +78,7 @@ async function obtenerDetalle(req, res) {
         requiere_receta: m.requiere_receta,
         laboratorio: m.laboratorio,
         descripcion: m.descripcion,
+        imagen_url: m.imagen_url,
         precio_desde: m.precio_desde,
         disponible: m.disponible,
       },
